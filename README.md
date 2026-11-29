@@ -201,6 +201,7 @@ updated = comic.with_blanks_filled_from found
 - `ComicInfo::Match` is one search result: `id`, `heading`, `series`, and optionally `number`, `cover_date`, `title`, `details` and `site_url`.
 - `comic.rank matches` orders matches best first: a series named exactly as the comic's (ignoring case and surrounding space), then a cover dated in its year. Otherwise the source's order stands.
 - `comic.with_blanks_filled_from found` is a copy that keeps every field already set and fills the blank ones (missing, only whitespace, or `Unknown`). Pages are kept; the page count is taken only when the comic has none.
+- `source.issue_at url`, where a source has it, reads the issue straight from its page on the database's site, with no search, or is `nil` for a URL that isn't the source's own.
 - Show `source.name`, linked to `source.home_url`, wherever a database's data appears.
 
 ### Manga Support
