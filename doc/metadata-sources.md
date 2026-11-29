@@ -27,6 +27,26 @@ end
 - `issue.rank matches` orders matches best first: a series named exactly as the issue's, then a cover dated in its year. Sources call it themselves.
 - `issue.with_blanks_filled_from found` keeps every field the comic already has and fills the blank ones. Pages are never changed.
 
+## Looking up a pasted URL
+
+A person may have the issue's page on a database's site open already. `issue_at(url)` reads the issue straight from that URL, with no search, and is `nil` for a URL that isn't one of the source's issue pages. Given several sources, the first that owns the URL answers:
+
+```ruby
+def read_issue_at url, sources:
+  sources.each do |source|
+    next unless source.respond_to? :issue_at
+
+    found = source.issue_at url
+    return [source, found] if found
+  end
+
+  nil
+end
+
+source, found = read_issue_at url, sources: [comic_vine, metron, grand_comics_database]
+updated = issue.with_blanks_filled_from found if found # credit source.name
+```
+
 ## Credit
 
 Every database asks that what is shown from it credits and links to it. Show `source.name`, linked to `source.home_url`, wherever its data appears.
@@ -44,3 +64,5 @@ Ruby has no protocols, so a source is any object that answers these methods:
 | `issue(match)`           | A `ComicInfo::Issue` with everything the database knows about the match's issue               |
 
 In `issue(match)`, build the issue from ComicInfo XML with `ComicInfo.load`, and leave out the fields the database doesn't know, so `with_blanks_filled_from` keeps what the comic already has.
+
+A source may also answer `issue_at(url)`, optionally: recognize the database's own issue page URLs, given as a string, and read the issue from one as a `ComicInfo::Issue`, or return `nil` for any other URL. Without it, a source reads no URLs.
