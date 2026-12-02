@@ -45,6 +45,10 @@ RSpec.describe ComicInfo::SeriesName do
       expect(natural('Sandman, THE')).to eq 'The Sandman'
     end
 
+    it 'drops space left before the comma' do
+      expect(natural('Sandman , The')).to eq 'The Sandman'
+    end
+
     it 'leaves a name without a trailing The alone' do
       expect(natural('Saga')).to        eq 'Saga'
       expect(natural('The Sandman')).to eq 'The Sandman'

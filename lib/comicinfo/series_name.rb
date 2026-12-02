@@ -20,7 +20,7 @@ module ComicInfo
     # It undoes #sorted.
     def natural
       with_main_title do |main_title|
-        main_title =~ /\A(.+), The\z/i ? "The #{Regexp.last_match(1)}" : main_title
+        main_title =~ /\A(.+), The\z/i ? "The #{Regexp.last_match(1).strip}" : main_title
       end
     end
 

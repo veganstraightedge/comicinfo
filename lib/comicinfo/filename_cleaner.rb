@@ -1,3 +1,5 @@
+require 'nokogiri'
+require_relative 'issue'
 require_relative 'series_name'
 
 module ComicInfo
@@ -12,6 +14,10 @@ module ComicInfo
     VOLUME      = /\bv(\d+(?:\.\d+)?)\b/i
     NUMBER      = /\b(\d{3}(?:\.\d+)?)\b/
     HASH_NUMBER = /#(\d+(?:\.\d+)?)\b/
+
+    # A volume without a decimal, for #parse: an issue's volume is a whole number
+    WHOLE_VOLUME = /\bv(\d+)\b(?!\.\d)/i
+    PUBLISHER    = /\[([^\]]+)\]/
 
     # - tags: text to remove from names, in any case, such as "(Digital)".
     # - exceptions: tags never to remove, in any case, such as an entry of a shared tags list.
@@ -49,6 +55,32 @@ module ComicInfo
       parts << "(#{year})" if year
 
       parts.reject(&:empty?).join ' '
+    end
+
+    # The issue a name in canonical form describes, as a ComicInfo::Issue with only the details
+    # the name has: series, volume, number, year and publisher. Clean a name first to read one
+    # that isn't: cleaner.parse(cleaner.clean(name)).
+    #
+    # - The series is the name without the parts below, with ", The" moved back to the front:
+    #   "Sandman, The" is "The Sandman". Anything else in the name, such as "@Adult", stays in it.
+    # - The volume is the first whole "v02". One with a decimal, "v01.5", stays in the series.
+    # - The number is read as #clean finds it, without leading zeros: "001" is "1", "000.5" is "0.5".
+    # - The year is the first "(yyyy)".
+    # - The publisher is the first "[Publisher]", by its canonical name when it is one of the
+    #   publishers or their aliases.
+    def parse name
+      text      = collapsed(name).strip
+      year      = text[YEAR, 1]
+      volume    = text[WHOLE_VOLUME, 1]
+      number    = text[NUMBER, 1] || text[HASH_NUMBER, 1]
+      publisher = text[PUBLISHER, 1].to_s.strip
+      series    = series_in text.sub(PUBLISHER, ''), volume:, number:, year:, volume_pattern: WHOLE_VOLUME
+
+      issue_with series:    SeriesName.new(series).natural,
+                 volume:    volume,
+                 number:    number && unpadded(number),
+                 year:      year,
+                 publisher: canonical_publisher(publisher)
     end
 
     private
@@ -113,9 +145,9 @@ module ComicInfo
     end
 
     # What's left of the name once its volume, number and year are taken out
-    def series_in text, volume:, number:, year:
+    def series_in text, volume:, number:, year:, volume_pattern: VOLUME
       series = text.dup
-      series = series.gsub(VOLUME, '') if volume
+      series = series.gsub(volume_pattern, '') if volume
       series = series.gsub(NUMBER, '').gsub(HASH_NUMBER, '') if number
       series = series.gsub(YEAR, '') if year
       series = series.gsub(' () - ', ' ').gsub(' () ', ' ')
@@ -129,6 +161,46 @@ module ComicInfo
       padded_whole    = whole.to_i.to_s.rjust(width, '0')
 
       fraction ? "#{padded_whole}.#{fraction}" : padded_whole
+    end
+
+    # A number without the zeros its whole number starts with: "001" to "1", "000.5" to "0.5"
+    def unpadded number
+      whole, fraction = number.split '.', 2
+
+      [whole.to_i.to_s, fraction].compact.join '.'
+    end
+
+    # The publisher by its canonical name, when it's one of the publishers or an alias of one
+    def canonical_publisher publisher
+      known = publishers.find { it.casecmp? publisher }
+      return known if known
+
+      canonical_name, = publisher_aliases.find do |_, aliases|
+        Array(aliases).compact.any? { it.casecmp? publisher }
+      end
+
+      canonical_name || publisher
+    end
+
+    # A ComicInfo::Issue with only the details given
+    def issue_with series:, volume:, number:, year:, publisher:
+      fields = {
+        'Number'    => number,
+        'Publisher' => publisher,
+        'Series'    => series,
+        'Volume'    => volume,
+        'Year'      => year
+      }
+
+      document = Nokogiri::XML::Document.new
+      root     = document.create_element 'ComicInfo'
+
+      fields.each do |element, value|
+        root.add_child document.create_element(element, value) unless value.to_s.empty?
+      end
+      document.root = root
+
+      Issue.new document.to_xml
     end
 
     def collapsed(text) = text.to_s.gsub(/[[:space:]]+/, ' ')
