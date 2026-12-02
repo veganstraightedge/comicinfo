@@ -26,6 +26,9 @@ module ComicInfo
     # Write {number:3} to pad the issue number with zeros to that many digits (1 to 99). Only the
     # whole number it starts with is padded: "1.5" becomes "001.5" and "12AU" becomes "012AU".
     # {volume:2} pads the volume the same way: "v{volume:2}" gives "v02".
+    #
+    # Write {series:sort} for the series to sort by, with a leading "The" moved to the end:
+    # "Sandman, The", and "Batman, The - Year One" for a subtitle. See SeriesName#sorted.
     def filename issue
       fill template, issue
     end
@@ -61,6 +64,7 @@ module ComicInfo
       name   = volume.empty? ? without_volume_prefix(text) : text
       name   = fill_padded 'number', value(issue, 'number'), name
       name   = fill_padded 'volume', volume, name
+      name   = name.gsub '{series:sort}', SeriesName.new(value(issue, 'series')).sorted
       TOKENS.each { name = name.gsub("{#{it}}", value(issue, it)) }
       tidy name
     end

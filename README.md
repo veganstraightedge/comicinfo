@@ -135,6 +135,10 @@ Name a comic's file, or its page image files, from its details. The result has n
 comic.filename template: '{series} #{number} ({year})' #=> "Saga #1 (2012)"
 comic.filename template: '{series} #{number:3}'        #=> "Saga #001"
 
+# The Sandman, volume 2, issue 1 (1989), and Saga, with no volume
+comic.filename template: '{series:sort} v{volume:2} {number:3} ({year})' #=> "Sandman, The v02 001 (1989)"
+comic.filename template: '{series:sort} v{volume:2} {number:3} ({year})' #=> "Saga 001 (2012)"
+
 comic.page_filename template: 'page_{page:3}', page: 1, of: 22                 #=> "page_001"
 comic.page_filename template: '{series}_{number:3}_{page:4}', page: 12, of: 22 #=> "Saga_001_0012"
 ```
@@ -143,6 +147,7 @@ Write templates in single quotes: in double quotes Ruby reads `#{number}` as int
 
 - **Tokens**: `{number}` `{publisher}` `{series}` `{title}` `{volume}` `{year}`, and `{page}` in a page template. They are listed in `ComicInfo::FilenameTemplate::TOKENS` and `PAGE_TOKENS`.
 - **Padding**: `{number:3}`, `{volume:2}` and `{page:3}` pad with zeros to that many digits. Only the whole number a value starts with is padded: `1.5` becomes `001.5` and `12AU` becomes `012AU`.
+- **Sorting**: `{series:sort}` is the series with a leading "The" moved to the end: `The Sandman` becomes `Sandman, The`, and `The Batman - Year One` becomes `Batman, The - Year One`. `ComicInfo::SeriesName` does this, and its `#natural` undoes it.
 - **Missing values** are left out along with the decoration around them: `Saga # ()` becomes `Saga`, and so does `Saga v{volume}` with no volume.
 - **`/` and `:`** in a value become `-`, since they cannot be part of a file name.
 - **Page names always sort in page order**: the page number is at least as wide as the page count (page 2 of 10 is `02`), and a template without `{page}` gets the number appended.

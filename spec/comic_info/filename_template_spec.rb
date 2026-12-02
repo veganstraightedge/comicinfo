@@ -89,6 +89,18 @@ RSpec.describe ComicInfo::FilenameTemplate do
       expect(issue.filename(template: '{series} v{volume:2} {number:3}')).to eq 'Batman v Superman 001'
     end
 
+    it 'fills in the series to sort by, with a leading The moved to the end' do
+      sorted_template = '{series:sort} v{volume:2} {number:3} ({year})'
+      the_sandman     = load_fixture 'filename/the_sandman.xml'
+      saga            = load_fixture 'filename/series_number_year.xml'
+      with_subtitle   = load_fixture 'filename/series_the_subtitle.xml'
+
+      expect(the_sandman.filename(template: sorted_template)).to            eq 'Sandman, The v02 001 (1989)'
+      expect(saga.filename(template: sorted_template)).to                   eq 'Saga 001 (2012)'
+      expect(with_subtitle.filename(template: '{series:sort}')).to          eq 'Batman, The - The Long Halloween'
+      expect(the_sandman.filename(template: '{series} = {series:sort}')).to eq 'The Sandman = Sandman, The'
+    end
+
     it 'leaves a width that is not 1 to 99 as written' do
       issue = load_fixture 'filename/saga.xml'
 
