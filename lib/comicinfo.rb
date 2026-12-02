@@ -9,6 +9,7 @@ module ComicInfo
   autoload :Errors, 'comicinfo/errors'
   autoload :FilenameTemplate, 'comicinfo/filename_template'
   autoload :Match, 'comicinfo/match'
+  autoload :SeriesName, 'comicinfo/series_name'
 
   # Convenience method for loading ComicInfo files
   def self.load file_path_or_xml_string
