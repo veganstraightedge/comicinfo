@@ -13,6 +13,14 @@ module ComicInfo
     NUMBER      = /\b(\d{3}(?:\.\d+)?)\b/
     HASH_NUMBER = /#(\d+(?:\.\d+)?)\b/
 
+    # - publishers: publisher names. "(Image)" in a name, in any case, becomes "[Image]".
+    # - publisher_aliases: other names for publishers, by canonical name, such as
+    #   { 'DC Comics' => ['DC'] }. "(DC)" becomes "[DC Comics]".
+    def initialize publishers: [], publisher_aliases: {}
+      @publishers        = publishers.compact
+      @publisher_aliases = publisher_aliases.to_h
+    end
+
     # The name in canonical form: the series, with a leading "The" moved to the end, then the
     # volume as "v02", the issue number as "001" and the year as "(2012)", each only when the name
     # has one.
@@ -39,8 +47,11 @@ module ComicInfo
 
     private
 
+    attr_reader :publisher_aliases, :publishers
+
     # The name with its markings written one way: "@Adult", spaces for underscores, no space
-    # inside brackets or before a comma, a start year only, and volumes as "v02"
+    # inside brackets or before a comma, publishers in square brackets, a start year only, and
+    # volumes as "v02"
     def normalized name
       text = name.gsub('(ADULT)', '@Adult')
                  .gsub('(Adult)', '@Adult')
@@ -53,7 +64,22 @@ module ComicInfo
                  .gsub(' ) ', ') ')
                  .gsub(' , ', ', ')
 
-      with_volumes with_start_years(text)
+      with_volumes with_start_years(with_bracketed_publishers(text))
+    end
+
+    # "(Image)" becomes "[Image]", and "(DC)", an alias, "[DC Comics]"
+    def with_bracketed_publishers text
+      publishers.each do |publisher|
+        text = text.gsub(/\(#{Regexp.escape publisher}\)/i) { "[#{publisher}]" }
+      end
+
+      publisher_aliases.each do |canonical_name, aliases|
+        Array(aliases).compact.each do |alias_name|
+          text = text.gsub(/\(#{Regexp.escape alias_name}\)/i) { "[#{canonical_name}]" }
+        end
+      end
+
+      text
     end
 
     # "(02-2000)", "(2000-02)" and "(2001-2006)" become "(2000)" and "(2001)"

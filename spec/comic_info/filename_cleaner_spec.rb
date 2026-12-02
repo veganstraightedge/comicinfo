@@ -100,6 +100,32 @@ RSpec.describe ComicInfo::FilenameCleaner do
       expect(cleaner.clean('Young Romance (1940-1950) Vol. 1 Part 1 (2012)')).to eq 'Young Romance Part 1 v01 (1940)'
     end
 
+    context 'with publishers' do
+      let(:cleaner) do
+        described_class.new publishers:        ['Bad Bug Midnight', 'Fantagraphics', 'Image', 'Topps'],
+                            publisher_aliases: { 'DC Comics' => ['DC'], 'Fantagraphics' => ['Fantagraphics Books'] }
+      end
+
+      it 'puts a publisher in square brackets' do
+        expect(cleaner.clean("Jack Kirby's Bombast 001 (1993) (Topps)")).to eq "Jack Kirby's Bombast [Topps] 001 (1993)"
+        expect(cleaner.clean('Bug Wars 001 (2026) (image)')).to             eq 'Bug Wars [Image] 001 (2026)'
+        expect(cleaner.clean('Danger Jane 01 (2026) (ADULT) (Bad Bug Midnight)')).to(
+          eq('Danger Jane 01 @Adult [Bad Bug Midnight] (2026)')
+        )
+      end
+
+      it 'puts a publisher alias in square brackets as its canonical name' do
+        expect(cleaner.clean('Batman 001 (2016) (DC)')).to eq 'Batman [DC Comics] 001 (2016)'
+        expect(cleaner.clean('Love and Rockets 001 (1982) (Fantagraphics Books)')).to(
+          eq('Love and Rockets [Fantagraphics] 001 (1982)')
+        )
+      end
+
+      it 'leaves other parentheses alone' do
+        expect(cleaner.clean('Batman 001 (2016) (DC Black Label)')).to eq 'Batman (DC Black Label) 001 (2016)'
+      end
+    end
+
     it 'gives only the parts there are' do
       expect(cleaner.clean('001 (2012)')).to eq '001 (2012)'
       expect(cleaner.clean('')).to           eq ''
