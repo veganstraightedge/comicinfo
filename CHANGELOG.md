@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `ComicInfo::FilenameTemplate`: `{volume:2}` pads the volume with zeros to that many digits, as `{number:3}` does the issue number ("v02")
 - [doc/metadata-sources.md](doc/metadata-sources.md): a source may answer `issue_at(url)`, optionally: the issue whose page on the database's site is a URL, such as one a person pasted, read with no search, or `nil` for a URL that isn't the source's own. The doc shows asking several sources in turn, answering with the one that owns the URL
 
 ## [2.3.0] - 2026-11-26

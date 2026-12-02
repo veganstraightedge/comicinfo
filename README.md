@@ -142,7 +142,7 @@ comic.page_filename template: '{series}_{number:3}_{page:4}', page: 12, of: 22 #
 Write templates in single quotes: in double quotes Ruby reads `#{number}` as interpolation.
 
 - **Tokens**: `{number}` `{publisher}` `{series}` `{title}` `{volume}` `{year}`, and `{page}` in a page template. They are listed in `ComicInfo::FilenameTemplate::TOKENS` and `PAGE_TOKENS`.
-- **Padding**: `{number:3}` and `{page:3}` pad with zeros to that many digits. Only the whole number a value starts with is padded: `1.5` becomes `001.5` and `12AU` becomes `012AU`.
+- **Padding**: `{number:3}`, `{volume:2}` and `{page:3}` pad with zeros to that many digits. Only the whole number a value starts with is padded: `1.5` becomes `001.5` and `12AU` becomes `012AU`.
 - **Missing values** are left out along with the decoration around them: `Saga # ()` becomes `Saga`.
 - **`/` and `:`** in a value become `-`, since they cannot be part of a file name.
 - **Page names always sort in page order**: the page number is at least as wide as the page count (page 2 of 10 is `02`), and a template without `{page}` gets the number appended.

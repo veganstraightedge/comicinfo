@@ -66,6 +66,15 @@ RSpec.describe ComicInfo::FilenameTemplate do
       expect(load_fixture('filename/unsafe_characters.xml').filename(template: padded)).to eq '001-2'
     end
 
+    it 'pads the volume with zeros to a width' do
+      issue = load_fixture 'filename/saga.xml'
+
+      expect(issue.filename(template: '{series} v{volume:2} {number:3}')).to eq 'Saga v02 001'
+      expect(issue.filename(template: '{volume:1}')).to eq '2'
+      expect(issue.filename(template: '{volume} {volume:3}')).to eq '2 002'
+      expect(issue.filename(template: '{volume:0}')).to eq '{volume:0}'
+    end
+
     it 'leaves a width that is not 1 to 99 as written' do
       issue = load_fixture 'filename/saga.xml'
 

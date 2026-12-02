@@ -24,6 +24,7 @@ module ComicInfo
     #
     # Write {number:3} to pad the issue number with zeros to that many digits (1 to 99). Only the
     # whole number it starts with is padded: "1.5" becomes "001.5" and "12AU" becomes "012AU".
+    # {volume:2} pads the volume the same way: "v{volume:2}" gives "v02".
     def filename issue
       fill template, issue
     end
@@ -56,6 +57,7 @@ module ComicInfo
 
     def fill text, issue
       name = fill_padded 'number', value(issue, 'number'), text
+      name = fill_padded 'volume', value(issue, 'volume'), name
       TOKENS.each { name = name.gsub("{#{it}}", value(issue, it)) }
       tidy name
     end
