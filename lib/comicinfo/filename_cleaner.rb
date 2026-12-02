@@ -82,9 +82,9 @@ module ComicInfo
       series    = series_in text.sub(PUBLISHER, ''), volume:, number:, year:, volume_pattern: WHOLE_VOLUME
 
       issue_with series:    SeriesName.new(series).natural,
-                 volume:    volume,
+                 volume:    volume&.to_i,
                  number:    number && unpadded(number),
-                 year:      year,
+                 year:      year&.to_i,
                  publisher: canonical_publisher(publisher)
     end
 

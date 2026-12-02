@@ -169,6 +169,11 @@ RSpec.describe ComicInfo::FilenameCleaner do
       expect(issue.year).to   eq 1989
     end
 
+    it 'reads a volume padded with zeros' do
+      expect(cleaner.parse('Saga v08 001').volume).to eq 8
+      expect(cleaner.parse('Saga v09 001').volume).to eq 9
+    end
+
     it 'leaves out what the name lacks' do
       issue = cleaner.parse 'Art of Moebius, The'
 
