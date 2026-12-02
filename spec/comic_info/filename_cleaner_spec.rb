@@ -126,6 +126,31 @@ RSpec.describe ComicInfo::FilenameCleaner do
       end
     end
 
+    context 'with tags' do
+      let(:cleaner) do
+        described_class.new tags:       ['(Digital)', '(Zone-Empire)', 'GetComics.INFO', '(Maybe)', '(of 04)', '(F)'],
+                            exceptions: ['(maybe)']
+      end
+
+      it 'removes the tags, in any case' do
+        expect(cleaner.clean('Batman 001 (2016) (Digital) (Zone-Empire)')).to         eq 'Batman 001 (2016)'
+        expect(cleaner.clean('Fantastic Four 005AU (2013) (digital)')).to             eq 'Fantastic Four 005AU (2013)'
+        expect(cleaner.clean("Jughead's Time Police (1988-1991) GetComics.INFO")).to eq "Jughead's Time Police (1988)"
+        expect(cleaner.clean('Danger Jane 01 (of 04) (2026) (ADULT) (Digital)')).to   eq 'Danger Jane 01 @Adult (2026)'
+        expect(cleaner.clean('Harley Quinn 001 (2021) (Digital) (F)')).to             eq 'Harley Quinn 001 (2021)'
+      end
+
+      it 'keeps the exceptions, in any case' do
+        expect(cleaner.clean('Dumbing of Age (Maybe) 001 (2020) (Digital)')).to eq 'Dumbing of Age (Maybe) 001 (2020)'
+      end
+
+      it 'ignores blank tags and exceptions, and space around them' do
+        cleaner = described_class.new tags: [' (Digital) ', '', ' ', nil], exceptions: ['', nil]
+
+        expect(cleaner.clean('Batman 001 (2016) (Digital)')).to eq 'Batman 001 (2016)'
+      end
+    end
+
     it 'gives only the parts there are' do
       expect(cleaner.clean('001 (2012)')).to eq '001 (2012)'
       expect(cleaner.clean('')).to           eq ''

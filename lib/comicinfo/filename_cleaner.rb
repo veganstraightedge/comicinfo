@@ -13,12 +13,18 @@ module ComicInfo
     NUMBER      = /\b(\d{3}(?:\.\d+)?)\b/
     HASH_NUMBER = /#(\d+(?:\.\d+)?)\b/
 
+    # - tags: text to remove from names, in any case, such as "(Digital)".
+    # - exceptions: tags never to remove, in any case, such as an entry of a shared tags list.
     # - publishers: publisher names. "(Image)" in a name, in any case, becomes "[Image]".
     # - publisher_aliases: other names for publishers, by canonical name, such as
     #   { 'DC Comics' => ['DC'] }. "(DC)" becomes "[DC Comics]".
-    def initialize publishers: [], publisher_aliases: {}
-      @publishers        = publishers.compact
+    #
+    # Space around tags and exceptions is ignored, and blank ones are left out.
+    def initialize tags: [], exceptions: [], publishers: [], publisher_aliases: {}
+      @exceptions        = trimmed exceptions
       @publisher_aliases = publisher_aliases.to_h
+      @publishers        = publishers.compact
+      @tags              = trimmed tags
     end
 
     # The name in canonical form: the series, with a leading "The" moved to the end, then the
@@ -31,7 +37,7 @@ module ComicInfo
     #   else a number after "#", padded to three digits.
     # - Everything else is the series, kept in order.
     def clean name
-      text   = collapsed(normalized(name.to_s)).strip
+      text   = collapsed(without_tags(collapsed(normalized(name.to_s)))).strip
       year   = text[YEAR, 1]
       volume = text[VOLUME, 1]
       number = text[NUMBER, 1] || text[HASH_NUMBER, 1]
@@ -47,7 +53,16 @@ module ComicInfo
 
     private
 
-    attr_reader :publisher_aliases, :publishers
+    attr_reader :exceptions, :publisher_aliases, :publishers, :tags
+
+    def trimmed(values) = values.compact.map(&:strip).reject(&:empty?)
+
+    # The text without any tag that isn't also an exception
+    def without_tags text
+      removed = tags.reject { |tag| exceptions.any? { it.casecmp? tag } }
+
+      removed.reduce(text) { |remaining, tag| remaining.gsub(/#{Regexp.escape tag}/i, '') }
+    end
 
     # The name with its markings written one way: "@Adult", spaces for underscores, no space
     # inside brackets or before a comma, publishers in square brackets, a start year only, and
