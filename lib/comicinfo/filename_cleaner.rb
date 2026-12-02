@@ -23,7 +23,7 @@ module ComicInfo
     #   else a number after "#", padded to three digits.
     # - Everything else is the series, kept in order.
     def clean name
-      text   = collapsed(name).strip
+      text   = collapsed(normalized(name.to_s)).strip
       year   = text[YEAR, 1]
       volume = text[VOLUME, 1]
       number = text[NUMBER, 1] || text[HASH_NUMBER, 1]
@@ -38,6 +38,38 @@ module ComicInfo
     end
 
     private
+
+    # The name with its markings written one way: "@Adult", spaces for underscores, no space
+    # inside brackets or before a comma, a start year only, and volumes as "v02"
+    def normalized name
+      text = name.gsub('(ADULT)', '@Adult')
+                 .gsub('(Adult)', '@Adult')
+                 .gsub('[ADULT]', '@Adult')
+                 .gsub('[Adult]', '@Adult')
+                 .tr('_', ' ')
+                 .gsub(' [ ', ' [')
+                 .gsub(' ] ', '] ')
+                 .gsub(' ( ', ' (')
+                 .gsub(' ) ', ') ')
+                 .gsub(' , ', ', ')
+
+      with_volumes with_start_years(text)
+    end
+
+    # "(02-2000)", "(2000-02)" and "(2001-2006)" become "(2000)" and "(2001)"
+    def with_start_years text
+      text.gsub(/\((\d{2})\s*-\s*(\d{4})\)/) { "(#{Regexp.last_match(2)})" }
+          .gsub(/\((\d{4})\s*-\s*(\d{2})\)/) { "(#{Regexp.last_match(1)})" }
+          .gsub(/\((\d{4})\s*-\s*\d{4}\)/) { "(#{Regexp.last_match(1)})" }
+    end
+
+    # "Vol. 2", "Volume 2", "(Volume 2)" and "(Vol. 2)" become "v02"
+    def with_volumes text
+      text.gsub(/Vol\.\s*(\d+)/i) { "v#{Regexp.last_match(1).rjust(2, '0')}" }
+          .gsub(/Volume\s+(\d+)/i) { "v#{Regexp.last_match(1).rjust(2, '0')}" }
+          .gsub(/\(Volume\s+(\d+)\)/i) { "v#{Regexp.last_match(1).rjust(2, '0')}" }
+          .gsub(/\(Vol\.\s*(\d+)\)/i) { "v#{Regexp.last_match(1).rjust(2, '0')}" }
+    end
 
     # What's left of the name once its volume, number and year are taken out
     def series_in text, volume:, number:, year:

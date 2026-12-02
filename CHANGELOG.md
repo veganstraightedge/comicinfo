@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `ComicInfo::FilenameTemplate`: `{volume:2}` pads the volume with zeros to that many digits, as `{number:3}` does the issue number ("v02")
 - `ComicInfo::FilenameTemplate`: `{series:sort}` is the series to sort by, with a leading "The" moved to the end, so `{series:sort} v{volume:2} {number:3} ({year})` gives "Sandman, The v02 001 (1989)"
-- `ComicInfo::FilenameCleaner#clean(name)`: a comic's file base name in the canonical form "Series, The v02 001 (2012)": the series with a leading "The" moved to the end, then the volume, issue number and year, each only when the name has one. A number with a decimal, such as "699.1", is kept together
+- `ComicInfo::FilenameCleaner#clean(name)`: a comic's file base name in the canonical form "Series, The v02 001 (2012)": the series with a leading "The" moved to the end, then the volume, issue number and year, each only when the name has one. A number with a decimal, such as "699.1", is kept together. On the way, "(ADULT)" becomes "@Adult", underscores become spaces, spaces inside brackets and before commas go, a month and year or a range of years becomes the start year, and "Vol. 2" or "Volume 2" becomes "v02"
 - `ComicInfo::SeriesName`: a series name to sort by, with a leading "The" moved to the end (`#sorted`, "Batman, The - Year One"), and back (`#natural`, "The Batman - Year One"). A subtitle after " - " keeps its own "The"
 
 ### Changed

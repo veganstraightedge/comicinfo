@@ -54,6 +54,52 @@ RSpec.describe ComicInfo::FilenameCleaner do
       expect(cleaner.clean('Saga (v02) 001')).to          eq 'Saga v02 001'
     end
 
+    it 'marks an adult comic with @Adult' do
+      expect(cleaner.clean('Saga [ADULT] 001 (2012)')).to eq 'Saga @Adult 001 (2012)'
+      expect(cleaner.clean('Saga (Adult) 001 (2012)')).to eq 'Saga @Adult 001 (2012)'
+      expect(cleaner.clean('Babes, Gore and Dinosaurs 001 (2021) (ADULT) (The Sloppy Bear-QuantumDeep)')).to(
+        eq('Babes, Gore and Dinosaurs @Adult (The Sloppy Bear-QuantumDeep) 001 (2021)')
+      )
+    end
+
+    it 'turns underscores into spaces' do
+      expect(cleaner.clean('Spider-Man-Fantastic_Four_001_(2010)')).to eq 'Spider-Man-Fantastic Four 001 (2010)'
+      expect(cleaner.clean('Uncanny X-Men - From the Ashes... (1983) (TPB) (I_Like_to_Draw)')).to(
+        eq('Uncanny X-Men - From the Ashes... (TPB) (I Like to Draw) (1983)')
+      )
+    end
+
+    it 'closes up spaced brackets, parentheses and commas' do
+      expect(cleaner.clean('Last Mundane , The v01 (2023)')).to eq 'Last Mundane, The v01 (2023)'
+      expect(cleaner.clean('Muppets Noir , The 001 (2026)')).to eq 'Muppets Noir, The 001 (2026)'
+      expect(cleaner.clean('Saga [ Image ] 001 (2012)')).to     eq 'Saga [Image] 001 (2012)'
+      expect(cleaner.clean('X-Men - Regenesis 01 (2011) ( NYCC 2011 Variant) (ScanDog)')).to(
+        eq('X-Men - Regenesis 01 (NYCC 2011 Variant) (ScanDog) (2011)')
+      )
+    end
+
+    it 'keeps only the year of a month and year' do
+      expect(cleaner.clean('Angel Love 001 (08-1986)')).to              eq 'Angel Love 001 (1986)'
+      expect(cleaner.clean('Valley of the Dinosaurs 005 (1975-12)')).to eq 'Valley of the Dinosaurs 005 (1975)'
+      expect(cleaner.clean('63 Protectors 013 (1993 - 09)')).to         eq '63 Protectors 013 (1993)'
+    end
+
+    it 'keeps only the first year of a range' do
+      expect(cleaner.clean('Jughead\'s Time Police (1988-1991)')).to eq "Jughead's Time Police (1988)"
+      expect(cleaner.clean('AIRTIGHT GARAGE (1976-80) (Heavy Metal collection)')).to(
+        eq('AIRTIGHT GARAGE (Heavy Metal collection) (1976)')
+      )
+    end
+
+    it 'writes a volume as v and two digits' do
+      expect(cleaner.clean('The Metabarons Vol. 1 Othon (2011)')).to     eq 'Metabarons Othon, The v01 (2011)'
+      expect(cleaner.clean('Scholastic X-Men Encyclopedia Volume 2')).to eq 'Scholastic X-Men Encyclopedia v02'
+      expect(cleaner.clean('Modern Masters VOLUME 25 Jeff Smith')).to    eq 'Modern Masters Jeff Smith v25'
+      expect(cleaner.clean('Saga vol.3 001')).to                         eq 'Saga v03 001'
+      expect(cleaner.clean('Saga (Vol. 3) 001')).to                      eq 'Saga v03 001'
+      expect(cleaner.clean('Young Romance (1940-1950) Vol. 1 Part 1 (2012)')).to eq 'Young Romance Part 1 v01 (1940)'
+    end
+
     it 'gives only the parts there are' do
       expect(cleaner.clean('001 (2012)')).to eq '001 (2012)'
       expect(cleaner.clean('')).to           eq ''
