@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `ComicInfo::FilenameTemplate`: `{volume:2}` pads the volume with zeros to that many digits, as `{number:3}` does the issue number ("v02")
+
+### Changed
+- `ComicInfo::FilenameTemplate`: a `v` written right before `{volume}` is left out with a missing volume, as empty decoration is: `{series} v{volume:2} {number:3} ({year})` gives "Saga 001 (2012)". A `v` inside a value, as in "Batman v Superman", is kept
 - [doc/metadata-sources.md](doc/metadata-sources.md): a source may answer `issue_at(url)`, optionally: the issue whose page on the database's site is a URL, such as one a person pasted, read with no search, or `nil` for a URL that isn't the source's own. The doc shows asking several sources in turn, answering with the one that owns the URL
 
 ## [2.3.0] - 2026-11-26

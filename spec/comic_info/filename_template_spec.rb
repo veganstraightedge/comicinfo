@@ -75,6 +75,20 @@ RSpec.describe ComicInfo::FilenameTemplate do
       expect(issue.filename(template: '{volume:0}')).to eq '{volume:0}'
     end
 
+    it 'leaves out the v before a missing volume' do
+      volume_template = '{series} v{volume:2} {number:3} ({year})'
+
+      expect(load_fixture('filename/series_number_year.xml').filename(template: volume_template)).to eq 'Saga 001 (2012)'
+      expect(load_fixture('filename/saga.xml').filename(template: volume_template)).to               eq 'Saga v02 001 (2012)'
+      expect(load_fixture('filename/series_only.xml').filename(template: '{series} v{volume}')).to   eq 'Saga'
+    end
+
+    it 'keeps a v that is part of a value' do
+      issue = load_fixture 'filename/series_with_v.xml'
+
+      expect(issue.filename(template: '{series} v{volume:2} {number:3}')).to eq 'Batman v Superman 001'
+    end
+
     it 'leaves a width that is not 1 to 99 as written' do
       issue = load_fixture 'filename/saga.xml'
 

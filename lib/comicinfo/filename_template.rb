@@ -4,9 +4,10 @@ module ComicInfo
   # Fills in a file name template, such as "{series} #{number} ({year})", from an issue.
   #
   # A value the issue lacks is left out, along with decoration that would be left empty around it:
-  # "Saga # ()" becomes "Saga". "/" and ":" in a value become "-", since they cannot be part of a
-  # file name. Anything else in the template, including a {name} that is not a token, is kept as
-  # written. The result has no file extension.
+  # "Saga # ()" becomes "Saga", and so does "Saga v{volume}" for an issue with no volume. "/" and
+  # ":" in a value become "-", since they cannot be part of a file name. Anything else in the
+  # template, including a {name} that is not a token, is kept as written. The result has no file
+  # extension.
   class FilenameTemplate
     # The names #filename fills in, written in a template as {name}.
     TOKENS = %w[number publisher series title volume year].freeze
@@ -56,10 +57,18 @@ module ComicInfo
     attr_reader :template
 
     def fill text, issue
-      name = fill_padded 'number', value(issue, 'number'), text
-      name = fill_padded 'volume', value(issue, 'volume'), name
+      volume = value issue, 'volume'
+      name   = volume.empty? ? without_volume_prefix(text) : text
+      name   = fill_padded 'number', value(issue, 'number'), name
+      name   = fill_padded 'volume', volume, name
       TOKENS.each { name = name.gsub("{#{it}}", value(issue, it)) }
       tidy name
+    end
+
+    # Drops the "v" written right before a volume token, for an issue with no volume: "Saga v{volume}"
+    # would otherwise leave "Saga v".
+    def without_volume_prefix text
+      text.gsub(/\bv(?=\{volume(:\d{1,2})?\})/, '')
     end
 
     # Fills in each {token:width} with the value padded to that width, leaving one whose width is
