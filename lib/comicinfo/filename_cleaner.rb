@@ -1,0 +1,63 @@
+require_relative 'series_name'
+
+module ComicInfo
+  # Cleans up a comic's file name into the canonical "Series, The v02 001 (2012)" form.
+  #
+  #   cleaner = ComicInfo::FilenameCleaner.new
+  #   cleaner.clean 'The Sandman 001 v2 (1989)' #=> "Sandman, The v02 001 (1989)"
+  #
+  # Names are base names, without a file extension.
+  class FilenameCleaner
+    YEAR        = /\((\d{4})\)/
+    VOLUME      = /\bv(\d+(?:\.\d+)?)\b/i
+    NUMBER      = /\b(\d{3}(?:\.\d+)?)\b/
+    HASH_NUMBER = /#(\d+(?:\.\d+)?)\b/
+
+    # The name in canonical form: the series, with a leading "The" moved to the end, then the
+    # volume as "v02", the issue number as "001" and the year as "(2012)", each only when the name
+    # has one.
+    #
+    # - The year is the first "(yyyy)".
+    # - The volume is the first "v2" or "v1.5", padded to two digits.
+    # - The issue number is the first three digits standing alone, such as "001" or "699.1", or
+    #   else a number after "#", padded to three digits.
+    # - Everything else is the series, kept in order.
+    def clean name
+      text   = collapsed(name).strip
+      year   = text[YEAR, 1]
+      volume = text[VOLUME, 1]
+      number = text[NUMBER, 1] || text[HASH_NUMBER, 1]
+      series = SeriesName.new(series_in(text, volume:, number:, year:)).sorted
+
+      parts = [series]
+      parts << "v#{padded volume, width: 2}" if volume
+      parts << padded(number, width: 3) if number
+      parts << "(#{year})" if year
+
+      parts.reject(&:empty?).join ' '
+    end
+
+    private
+
+    # What's left of the name once its volume, number and year are taken out
+    def series_in text, volume:, number:, year:
+      series = text.dup
+      series = series.gsub(VOLUME, '') if volume
+      series = series.gsub(NUMBER, '').gsub(HASH_NUMBER, '') if number
+      series = series.gsub(YEAR, '') if year
+      series = series.gsub(' () - ', ' ').gsub(' () ', ' ')
+
+      collapsed(series).strip
+    end
+
+    # A number with the whole number it starts with padded with zeros: "1.5" to "001.5" for 3
+    def padded number, width:
+      whole, fraction = number.split '.', 2
+      padded_whole    = whole.to_i.to_s.rjust(width, '0')
+
+      fraction ? "#{padded_whole}.#{fraction}" : padded_whole
+    end
+
+    def collapsed(text) = text.to_s.gsub(/[[:space:]]+/, ' ')
+  end
+end

@@ -7,6 +7,7 @@ module ComicInfo
   autoload :Page, 'comicinfo/page'
   autoload :Enums, 'comicinfo/enums'
   autoload :Errors, 'comicinfo/errors'
+  autoload :FilenameCleaner, 'comicinfo/filename_cleaner'
   autoload :FilenameTemplate, 'comicinfo/filename_template'
   autoload :Match, 'comicinfo/match'
   autoload :SeriesName, 'comicinfo/series_name'
