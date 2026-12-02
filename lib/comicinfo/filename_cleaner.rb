@@ -37,6 +37,11 @@ module ComicInfo
     # volume as "v02", the issue number as "001" and the year as "(2012)", each only when the name
     # has one.
     #
+    # First "(ADULT)" and "[Adult]" become "@Adult", underscores become spaces, spaces just inside
+    # brackets and before commas go, publishers in parentheses go in square brackets, a month and
+    # year or a range of years becomes the start year, "Vol. 2" and "Volume 2" become "v02", and
+    # the tags are removed. Then:
+    #
     # - The year is the first "(yyyy)".
     # - The volume is the first "v2" or "v1.5", padded to two digits.
     # - The issue number is the first three digits standing alone, such as "001" or "699.1", or

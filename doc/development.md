@@ -41,19 +41,23 @@ lib/
 ├─ comicinfo.rb                # Main module and autoloads
 ├─ comicinfo/
 │   ├─ version.rb             # Gem version constant
+│   ├─ filename_cleaner.rb    # Cleans file names into canonical form, and parses them into issues
 │   ├─ filename_template.rb   # File names from templates, for Issue#filename and #page_filename
 │   ├─ issue.rb               # Main ComicInfo::Issue class
 │   ├─ page.rb                # ComicInfo::Page class
+│   ├─ series_name.rb         # A series name to sort by: "Sandman, The"
 │   ├─ enums.rb               # Schema enum definitions
 │   └─ errors.rb              # Custom exception classes
 spec/
 ├─ spec_helper.rb              # RSpec configuration with FixtureHelpers
 ├─ comic_info_spec.rb          # Main module specs
 ├─ comic_info/
+│   ├─ filename_cleaner_spec.rb  # Cleaning and parsing file names
 │   ├─ filename_template_spec.rb # File name template specs
 │   ├─ issue_pages_spec.rb    # Changing an issue's page entries
 │   ├─ issue_spec.rb          # ComicInfo::Issue class specs
-│   └─ page_spec.rb           # ComicInfo::Page class specs
+│   ├─ page_spec.rb           # ComicInfo::Page class specs
+│   └─ series_name_spec.rb    # Series names to sort by
 └─ fixtures/                   # XML test fixtures
     ├─ valid_minimal.xml
     ├─ valid_complete.xml

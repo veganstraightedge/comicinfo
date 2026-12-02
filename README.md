@@ -152,6 +152,30 @@ Write templates in single quotes: in double quotes Ruby reads `#{number}` as int
 - **`/` and `:`** in a value become `-`, since they cannot be part of a file name.
 - **Page names always sort in page order**: the page number is at least as wide as the page count (page 2 of 10 is `02`), and a template without `{page}` gets the number appended.
 
+### Cleaning and Reading File Names
+
+`ComicInfo::FilenameCleaner` turns a comic's messy file name into the canonical `Series, The v02 001 (2012)` form, and reads the details back out of one. Names are base names, without the extension.
+
+```ruby
+cleaner = ComicInfo::FilenameCleaner.new tags:              ['(Digital)', '(Zone-Empire)'],
+                                         exceptions:        [],
+                                         publishers:        ['Image'],
+                                         publisher_aliases: { 'DC Comics' => ['DC'] }
+
+cleaner.clean 'The_Sandman_Vol._2_001_(1989-01)_(Digital)' #=> "Sandman, The v02 001 (1989)"
+cleaner.clean 'Batman 001 (2016) (DC) (Zone-Empire)'       #=> "Batman [DC Comics] 001 (2016)"
+
+issue = cleaner.parse 'Sandman, The v02 001 (1989)'
+issue.series #=> "The Sandman"
+issue.volume #=> 2
+issue.number #=> "1"
+issue.year   #=> 1989
+```
+
+- **Cleaning**: `(ADULT)` becomes `@Adult`, underscores become spaces, stray spaces in brackets and before commas go, `(Publisher)` or an alias becomes `[Publisher]`, a month and year or a range of years becomes the start year, `Vol. 2` and `Volume 2` become `v02`, and the tags are removed, in any case, except the exceptions. Then the name is rebuilt as the series with a leading "The" moved to the end, the volume, the issue number padded to three digits, and the year. Anything else stays in the series.
+- **Parsing**: the series has ", The" moved back to the front, the number loses its leading zeros (`000.5` is `0.5`), and the first `[Publisher]` is the publisher. Parse a raw name with `cleaner.parse cleaner.clean(name)`.
+- Filling `{series:sort} v{volume:2} {number:3} ({year})` from a parsed issue gives the name back.
+
 ### Working with Pages
 
 ```ruby
@@ -371,7 +395,7 @@ bundle exec rubocop --autocorrect
 - **Data Export**: JSON, YAML, and XML serialization
 - **Validation**: Enum values, ranges, type coercion
 - **Unicode Support**: International characters and special symbols
-- **File Names**: Comic and page file names from templates
+- **File Names**: Comic and page file names from templates, and cleaning and parsing comic file names
 - **Page Changes**: Set a page's type, and keep page entries in step with reordered, deleted, and added pages
 
 ### Planned Features 🚧
