@@ -4,9 +4,10 @@ module ComicInfo
   # Fills in a file name template, such as "{series} #{number} ({year})", from an issue.
   #
   # A value the issue lacks is left out, along with decoration that would be left empty around it:
-  # "Saga # ()" becomes "Saga". "/" and ":" in a value become "-", since they cannot be part of a
-  # file name. Anything else in the template, including a {name} that is not a token, is kept as
-  # written. The result has no file extension.
+  # "Saga # ()" becomes "Saga", and so does "Saga v{volume}" for an issue with no volume. "/" and
+  # ":" in a value become "-", since they cannot be part of a file name. Anything else in the
+  # template, including a {name} that is not a token, is kept as written. The result has no file
+  # extension.
   class FilenameTemplate
     # The names #filename fills in, written in a template as {name}.
     TOKENS = %w[number publisher series title volume year].freeze
@@ -24,6 +25,10 @@ module ComicInfo
     #
     # Write {number:3} to pad the issue number with zeros to that many digits (1 to 99). Only the
     # whole number it starts with is padded: "1.5" becomes "001.5" and "12AU" becomes "012AU".
+    # {volume:2} pads the volume the same way: "v{volume:2}" gives "v02".
+    #
+    # Write {series:sort} for the series to sort by, with a leading "The" moved to the end:
+    # "Sandman, The", and "Batman, The - Year One" for a subtitle. See SeriesName#sorted.
     def filename issue
       fill template, issue
     end
@@ -55,9 +60,19 @@ module ComicInfo
     attr_reader :template
 
     def fill text, issue
-      name = fill_padded 'number', value(issue, 'number'), text
+      volume = value issue, 'volume'
+      name   = volume.empty? ? without_volume_prefix(text) : text
+      name   = fill_padded 'number', value(issue, 'number'), name
+      name   = fill_padded 'volume', volume, name
+      name   = name.gsub '{series:sort}', SeriesName.new(value(issue, 'series')).sorted
       TOKENS.each { name = name.gsub("{#{it}}", value(issue, it)) }
       tidy name
+    end
+
+    # Drops the "v" written right before a volume token, for an issue with no volume: "Saga v{volume}"
+    # would otherwise leave "Saga v".
+    def without_volume_prefix text
+      text.gsub(/\bv(?=\{volume(:\d{1,2})?\})/, '')
     end
 
     # Fills in each {token:width} with the value padded to that width, leaving one whose width is

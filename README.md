@@ -135,6 +135,10 @@ Name a comic's file, or its page image files, from its details. The result has n
 comic.filename template: '{series} #{number} ({year})' #=> "Saga #1 (2012)"
 comic.filename template: '{series} #{number:3}'        #=> "Saga #001"
 
+# The Sandman, volume 2, issue 1 (1989), and Saga, with no volume
+comic.filename template: '{series:sort} v{volume:2} {number:3} ({year})' #=> "Sandman, The v02 001 (1989)"
+comic.filename template: '{series:sort} v{volume:2} {number:3} ({year})' #=> "Saga 001 (2012)"
+
 comic.page_filename template: 'page_{page:3}', page: 1, of: 22                 #=> "page_001"
 comic.page_filename template: '{series}_{number:3}_{page:4}', page: 12, of: 22 #=> "Saga_001_0012"
 ```
@@ -142,10 +146,35 @@ comic.page_filename template: '{series}_{number:3}_{page:4}', page: 12, of: 22 #
 Write templates in single quotes: in double quotes Ruby reads `#{number}` as interpolation.
 
 - **Tokens**: `{number}` `{publisher}` `{series}` `{title}` `{volume}` `{year}`, and `{page}` in a page template. They are listed in `ComicInfo::FilenameTemplate::TOKENS` and `PAGE_TOKENS`.
-- **Padding**: `{number:3}` and `{page:3}` pad with zeros to that many digits. Only the whole number a value starts with is padded: `1.5` becomes `001.5` and `12AU` becomes `012AU`.
-- **Missing values** are left out along with the decoration around them: `Saga # ()` becomes `Saga`.
+- **Padding**: `{number:3}`, `{volume:2}` and `{page:3}` pad with zeros to that many digits. Only the whole number a value starts with is padded: `1.5` becomes `001.5` and `12AU` becomes `012AU`.
+- **Sorting**: `{series:sort}` is the series with a leading "The" moved to the end: `The Sandman` becomes `Sandman, The`, and `The Batman - Year One` becomes `Batman, The - Year One`. `ComicInfo::SeriesName` does this, and its `#natural` undoes it.
+- **Missing values** are left out along with the decoration around them: `Saga # ()` becomes `Saga`, and so does `Saga v{volume}` with no volume.
 - **`/` and `:`** in a value become `-`, since they cannot be part of a file name.
 - **Page names always sort in page order**: the page number is at least as wide as the page count (page 2 of 10 is `02`), and a template without `{page}` gets the number appended.
+
+### Cleaning and Reading File Names
+
+`ComicInfo::FilenameCleaner` turns a comic's messy file name into the canonical `Series, The v02 001 (2012)` form, and reads the details back out of one. Names are base names, without the extension.
+
+```ruby
+cleaner = ComicInfo::FilenameCleaner.new tags:              ['(Digital)', '(Zone-Empire)'],
+                                         exceptions:        [],
+                                         publishers:        ['Image'],
+                                         publisher_aliases: { 'DC Comics' => ['DC'] }
+
+cleaner.clean 'The_Sandman_Vol._2_001_(1989-01)_(Digital)' #=> "Sandman, The v02 001 (1989)"
+cleaner.clean 'Batman 001 (2016) (DC) (Zone-Empire)'       #=> "Batman [DC Comics] 001 (2016)"
+
+issue = cleaner.parse 'Sandman, The v02 001 (1989)'
+issue.series #=> "The Sandman"
+issue.volume #=> 2
+issue.number #=> "1"
+issue.year   #=> 1989
+```
+
+- **Cleaning**: `(ADULT)` becomes `@Adult`, underscores become spaces, stray spaces in brackets and before commas go, `(Publisher)` or an alias becomes `[Publisher]`, a month and year or a range of years becomes the start year, `Vol. 2` and `Volume 2` become `v02`, and the tags are removed, in any case, except the exceptions. Then the name is rebuilt as the series with a leading "The" moved to the end, the volume, the issue number padded to three digits, and the year. Anything else stays in the series.
+- **Parsing**: the series has ", The" moved back to the front, the number loses its leading zeros (`000.5` is `0.5`), and the first `[Publisher]` is the publisher. Parse a raw name with `cleaner.parse cleaner.clean(name)`.
+- Filling `{series:sort} v{volume:2} {number:3} ({year})` from a parsed issue gives the name back.
 
 ### Working with Pages
 
@@ -366,7 +395,7 @@ bundle exec rubocop --autocorrect
 - **Data Export**: JSON, YAML, and XML serialization
 - **Validation**: Enum values, ranges, type coercion
 - **Unicode Support**: International characters and special symbols
-- **File Names**: Comic and page file names from templates
+- **File Names**: Comic and page file names from templates, and cleaning and parsing comic file names
 - **Page Changes**: Set a page's type, and keep page entries in step with reordered, deleted, and added pages
 
 ### Planned Features 🚧

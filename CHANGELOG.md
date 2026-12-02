@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `ComicInfo::FilenameTemplate`: `{volume:2}` pads the volume with zeros to that many digits, as `{number:3}` does the issue number ("v02")
+- `ComicInfo::FilenameTemplate`: `{series:sort}` is the series to sort by, with a leading "The" moved to the end, so `{series:sort} v{volume:2} {number:3} ({year})` gives "Sandman, The v02 001 (1989)"
+- `ComicInfo::FilenameCleaner#clean(name)`: a comic's file base name in the canonical form "Series, The v02 001 (2012)": the series with a leading "The" moved to the end, then the volume, issue number and year, each only when the name has one. A number with a decimal, such as "699.1", is kept together. On the way, "(ADULT)" becomes "@Adult", underscores become spaces, spaces inside brackets and before commas go, a month and year or a range of years becomes the start year, and "Vol. 2" or "Volume 2" becomes "v02"
+- `ComicInfo::FilenameCleaner.new(publishers:, publisher_aliases:)`: a publisher in parentheses, "(Image)", or one of its aliases, "(DC)", becomes the publisher in square brackets, "[Image]" or "[DC Comics]"
+- `ComicInfo::FilenameCleaner.new(tags:, exceptions:)`: text to remove from names, such as "(Digital)", in any case, except for the exceptions
+- `ComicInfo::FilenameCleaner#parse(name)`: the `ComicInfo::Issue` a cleaned file name describes, with its series ("Sandman, The" read as "The Sandman"), volume, number without leading zeros ("001" is "1", "000.5" is "0.5"), year, and the publisher in its first `[Publisher]`, by canonical name. Filling `{series:sort} v{volume:2} {number:3} ({year})` from the issue gives the name back
+- `ComicInfo::SeriesName`: a series name to sort by, with a leading "The" moved to the end (`#sorted`, "Batman, The - Year One"), and back (`#natural`, "The Batman - Year One"). A subtitle after " - " keeps its own "The"
+
+### Changed
+- `ComicInfo::FilenameTemplate`: a `v` written right before `{volume}` is left out with a missing volume, as empty decoration is: `{series} v{volume:2} {number:3} ({year})` gives "Saga 001 (2012)". A `v` inside a value, as in "Batman v Superman", is kept
 - [doc/metadata-sources.md](doc/metadata-sources.md): a source may answer `issue_at(url)`, optionally: the issue whose page on the database's site is a URL, such as one a person pasted, read with no search, or `nil` for a URL that isn't the source's own. The doc shows asking several sources in turn, answering with the one that owns the URL
 
 ## [2.3.0] - 2026-11-26

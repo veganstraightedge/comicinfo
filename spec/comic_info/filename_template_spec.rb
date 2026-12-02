@@ -66,6 +66,41 @@ RSpec.describe ComicInfo::FilenameTemplate do
       expect(load_fixture('filename/unsafe_characters.xml').filename(template: padded)).to eq '001-2'
     end
 
+    it 'pads the volume with zeros to a width' do
+      issue = load_fixture 'filename/saga.xml'
+
+      expect(issue.filename(template: '{series} v{volume:2} {number:3}')).to eq 'Saga v02 001'
+      expect(issue.filename(template: '{volume:1}')).to eq '2'
+      expect(issue.filename(template: '{volume} {volume:3}')).to eq '2 002'
+      expect(issue.filename(template: '{volume:0}')).to eq '{volume:0}'
+    end
+
+    it 'leaves out the v before a missing volume' do
+      volume_template = '{series} v{volume:2} {number:3} ({year})'
+
+      expect(load_fixture('filename/series_number_year.xml').filename(template: volume_template)).to eq 'Saga 001 (2012)'
+      expect(load_fixture('filename/saga.xml').filename(template: volume_template)).to               eq 'Saga v02 001 (2012)'
+      expect(load_fixture('filename/series_only.xml').filename(template: '{series} v{volume}')).to   eq 'Saga'
+    end
+
+    it 'keeps a v that is part of a value' do
+      issue = load_fixture 'filename/series_with_v.xml'
+
+      expect(issue.filename(template: '{series} v{volume:2} {number:3}')).to eq 'Batman v Superman 001'
+    end
+
+    it 'fills in the series to sort by, with a leading The moved to the end' do
+      sorted_template = '{series:sort} v{volume:2} {number:3} ({year})'
+      the_sandman     = load_fixture 'filename/the_sandman.xml'
+      saga            = load_fixture 'filename/series_number_year.xml'
+      with_subtitle   = load_fixture 'filename/series_the_subtitle.xml'
+
+      expect(the_sandman.filename(template: sorted_template)).to            eq 'Sandman, The v02 001 (1989)'
+      expect(saga.filename(template: sorted_template)).to                   eq 'Saga 001 (2012)'
+      expect(with_subtitle.filename(template: '{series:sort}')).to          eq 'Batman, The - The Long Halloween'
+      expect(the_sandman.filename(template: '{series} = {series:sort}')).to eq 'The Sandman = Sandman, The'
+    end
+
     it 'leaves a width that is not 1 to 99 as written' do
       issue = load_fixture 'filename/saga.xml'
 
